@@ -1,0 +1,36 @@
+{
+  "_comment": "Example: Multi-input consolidation. Two UTXOs selected to cover a large payment.",
+  "network": "mainnet",
+  "utxos": [
+    {
+      "txid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "vout": 0,
+      "value_sats": 80000,
+      "script_pubkey_hex": "0014aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "script_type": "p2wpkh",
+      "address": "bc1q42ymc42ymc42ymc42ymc42ymc42ymc4p0klnk"
+    },
+    {
+      "txid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "vout": 1,
+      "value_sats": 60000,
+      "script_pubkey_hex": "0014bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "script_type": "p2wpkh",
+      "address": "bc1qhnyqshnyqshnyqshnyqshnyqshnyqs0d3v5t"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qccccccccccccccccccccccccccccccccgtf66j",
+      "script_pubkey_hex": "0014cccccccccccccccccccccccccccccccccccccccc",
+      "script_type": "p2wpkh",
+      "value_sats": 120000
+    }
+  ],
+  "change": {
+    "address": "bc1qddddddddddddddddddddddddddddddddq59e8t",
+    "script_pubkey_hex": "0014dddddddddddddddddddddddddddddddddddddddd",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 10
+}

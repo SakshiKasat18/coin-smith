@@ -1,0 +1,30 @@
+{
+  "_comment": "Example: RBF opt-in with anti-fee-sniping. Transaction signals Replace-By-Fee and sets nLockTime to current_height.",
+  "network": "mainnet",
+  "utxos": [
+    {
+      "txid": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "vout": 0,
+      "value_sats": 500000,
+      "script_pubkey_hex": "0014eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "script_type": "p2wpkh",
+      "address": "bc1qak5s7ak5s7ak5s7ak5s7ak5s7ak5s7jyz4tv"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qfffffffffffffffffffffffffffffffflyt0kw",
+      "script_pubkey_hex": "0014ffffffffffffffffffffffffffffffffffffffff",
+      "script_type": "p2wpkh",
+      "value_sats": 200000
+    }
+  ],
+  "change": {
+    "address": "bc1q1234123412341234123412341234123407ngqm",
+    "script_pubkey_hex": "00141234123412341234123412341234123412341234",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 8,
+  "rbf": true,
+  "current_height": 850000
+}
