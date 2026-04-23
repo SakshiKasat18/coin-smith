@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coinsmith"
+version = "1.0.0"
+description = "Build Bitcoin transactions from structured inputs — no wallet, no node, no external APIs."
+authors = [{ name = "Sakshi Dattaprasad Kasat" }]
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.8"
+keywords = ["bitcoin", "blockchain", "transaction-builder", "psbt", "crypto"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Libraries",
+]
+dependencies = [
+    "flask>=2.0.0",
+]
+
+[project.scripts]
+coinsmith = "coinsmith.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pytest-cov"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["coinsmith*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+
+[tool.setuptools.package-data]
+"coinsmith.web" = ["templates/*.html", "static/*"]

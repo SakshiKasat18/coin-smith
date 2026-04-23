@@ -1,0 +1,1 @@
+"""CoinSmith web interface (Flask)."""
