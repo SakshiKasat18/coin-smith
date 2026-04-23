@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coin Smith — Bitcoin PSBT Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ================================================================
+     HEADER
+     ================================================================ -->
+<header class="header">
+  <div class="header-left">
+    <div class="header-logo">₿</div>
+    <div>
+      <div class="header-title">Coin Smith</div>
+      <div class="header-sub">
+        Bitcoin PSBT Builder — Summer of Bitcoin 2026 &nbsp;·&nbsp;
+        Week 2 — Sakshi Dattaprasad Kasat
+      </div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="mode-toggle">
+      <span id="modeSimple" class="active">Simple</span>
+      <span id="modeDev">Developer</span>
+    </div>
+    <div id="statusDot" class="status-dot" title="API status"></div>
+  </div>
+</header>
+
+<!-- ================================================================
+     MAIN — single column, strict top-to-bottom order:
+       1. Fixture input
+       2. Error (if any)
+       3. Results (summary → inputs/outputs → flow)
+       4. Story ("What's Happening")
+       5. Glossary (always last)
+     ================================================================ -->
+<main class="main">
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 1 — FIXTURE INPUT
+       ══════════════════════════════════════════════════════════ -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><span>📋</span> Fixture Input</span>
+    </div>
+    <div class="card-body">
+      <div class="upload-row">
+        <label for="fixtureUpload" class="btn btn-ghost upload-label">
+          📁 Upload Fixture JSON
+        </label>
+        <input
+          type="file"
+          id="fixtureUpload"
+          accept=".json,application/json"
+          class="hidden"
+        />
+        <span id="uploadFilename" class="upload-filename"></span>
+      </div>
+      <textarea
+        id="fixture"
+        class="fixture-area"
+        placeholder='Paste your fixture JSON here…&#10;&#10;{"network":"mainnet","utxos":[…],"payments":[…],"change":{…},"fee_rate_sat_vb":5}'
+        spellcheck="false"
+        autocomplete="off"
+      ></textarea>
+      <div class="btn-row">
+        <button id="buildBtn" class="btn btn-primary">
+          <span class="btn-icon">⚙️</span>
+          <div class="spinner"></div>
+          Build Transaction
+        </button>
+        <button id="loadBtn"  class="btn btn-ghost">📂 Load Example</button>
+        <button id="clearBtn" class="btn btn-ghost">✕ Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 2 — ERROR PANEL (shown on failure)
+       ══════════════════════════════════════════════════════════ -->
+  <div id="errorPanel" class="card hidden" style="border-color:rgba(255,71,87,0.3)">
+    <div class="card-body">
+      <div id="errorMsg" class="error-box"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 3 — RESULTS (hidden until build succeeds)
+       ══════════════════════════════════════════════════════════ -->
+  <div id="results" class="hidden">
+
+    <!-- ── SIMPLE VIEW ─────────────────────────────────────── -->
+    <div id="simpleView">
+
+      <!-- Summary stats + RBF/locktime pills -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span>📊</span> Summary</span>
+        </div>
+        <div class="card-body">
+          <div id="statsGrid" class="stats-grid"></div>
+          <div id="rbfLockRow" class="rbf-row"></div>
+        </div>
+      </div>
+
+      <!-- Inputs + Outputs side by side -->
+      <div class="io-two-col" style="margin-top:16px">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><span>📥</span> Selected Inputs</span>
+          </div>
+          <div class="card-body">
+            <ul id="inputsList" class="io-list"></ul>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><span>📤</span> Outputs</span>
+          </div>
+          <div class="card-body">
+            <ul id="outputsList" class="io-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Value flow diagram -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">
+          <span class="card-title"><span>🔀</span> Value Flow</span>
+        </div>
+        <div class="card-body">
+          <div class="flow-wrap">
+            <div id="flowInputs"  class="flow-box inputs-box"></div>
+            <div class="flow-arrow">↓</div>
+            <div id="flowTx"      class="flow-box tx-box"></div>
+            <div class="flow-arrow">↓</div>
+            <div id="flowOutputs" class="flow-box outputs-box"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Warnings (below flow, visible when present) -->
+      <div id="warningsPanel" class="card hidden" style="margin-top:16px;border-color:rgba(255,211,42,0.25)">
+        <div class="card-header">
+          <span class="card-title"><span>⚠️</span> Warnings</span>
+        </div>
+        <div class="card-body">
+          <div id="warningsList" class="warn-list"></div>
+          <div id="warningsDescList" class="warn-desc-list" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+    </div><!-- /simpleView -->
+
+    <!-- ── DEVELOPER VIEW ──────────────────────────────────── -->
+    <div id="devView" class="hidden">
+
+      <!-- Summary stats + RBF/locktime (duplicated for dev mode) -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span>📊</span> Summary</span>
+        </div>
+        <div class="card-body">
+          <div id="statsGridDev" class="stats-grid"></div>
+          <div id="rbfLockRowDev" class="rbf-row"></div>
+        </div>
+      </div>
+
+      <!-- Inputs + Outputs -->
+      <div class="io-two-col" style="margin-top:16px">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><span>📥</span> Selected Inputs</span>
+          </div>
+          <div class="card-body">
+            <ul id="inputsListDev" class="io-list"></ul>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><span>📤</span> Outputs</span>
+          </div>
+          <div class="card-body">
+            <ul id="outputsListDev" class="io-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Technical details -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">
+          <span class="card-title"><span>🔧</span> Technical Details</span>
+        </div>
+        <div class="card-body">
+          <table id="techTable" class="tech-table"></table>
+
+          <hr class="divider" />
+
+          <div class="section-label">PSBT (Base64)</div>
+          <div id="psbtSnippet" class="psbt-snippet"></div>
+          <button id="copyBtn" class="copy-btn">📋 Copy PSBT</button>
+        </div>
+      </div>
+
+      <!-- Warnings (dev mode) -->
+      <div id="warningsPanelDev" class="card hidden" style="margin-top:16px;border-color:rgba(255,211,42,0.25)">
+        <div class="card-header">
+          <span class="card-title"><span>⚠️</span> Warnings</span>
+        </div>
+        <div class="card-body">
+          <div id="warningsListDev" class="warn-list"></div>
+          <div id="warningsDescListDev" class="warn-desc-list" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+    </div><!-- /devView -->
+
+  </div><!-- /results -->
+
+  <!-- Idle placeholder (visible before any build) -->
+  <div id="idlePlaceholder" class="card">
+    <div class="idle-placeholder">
+      <div class="idle-icon">₿</div>
+      <p>Paste a fixture JSON above and click <strong>Build Transaction</strong><br>to see inputs, outputs, fees, and the PSBT.</p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 4 — STORY (always after results)
+       Only visible after a successful build.
+       ══════════════════════════════════════════════════════════ -->
+  <div id="storySection" class="card hidden">
+    <div class="card-header">
+      <span class="card-title"><span>📖</span> What's Happening (Plain English)</span>
+    </div>
+    <div class="card-body">
+      <div id="storyBox" class="story-box"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 5 — GLOSSARY (always LAST)
+       ══════════════════════════════════════════════════════════ -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><span>📚</span> Bitcoin Glossary</span>
+    </div>
+    <div class="card-body">
+      <div class="glossary-grid">
+
+        <div class="gloss-card">
+          <div class="gloss-icon">🪙</div>
+          <div class="gloss-term">UTXO</div>
+          <div class="gloss-def">
+            Unspent Transaction Output — an individual "coin" your wallet controls. Bitcoin tracks discrete coins, not account balances.
+          </div>
+        </div>
+
+        <div class="gloss-card">
+          <div class="gloss-icon">🎯</div>
+          <div class="gloss-term">Coin Selection</div>
+          <div class="gloss-def">
+            Choosing which coins (UTXOs) to spend. Like picking bills from your wallet — you want to minimise the number used to keep fees low.
+          </div>
+        </div>
+
+        <div class="gloss-card">
+          <div class="gloss-icon">🔄</div>
+          <div class="gloss-term">Change Output</div>
+          <div class="gloss-def">
+            When a coin is worth more than your payment, the leftover comes back to you as "change" — just like getting coins back at a shop.
+          </div>
+        </div>
+
+        <div class="gloss-card">
+          <div class="gloss-icon">🌪️</div>
+          <div class="gloss-term">Dust</div>
+          <div class="gloss-def">
+            A tiny bitcoin amount (under 546 sats) that would cost more to spend than it's worth. Wallets refuse to create dust outputs.
+          </div>
+        </div>
+
+        <div class="gloss-card">
+          <div class="gloss-icon">⚡</div>
+          <div class="gloss-term">Fee Rate</div>
+          <div class="gloss-def">
+            How much you pay miners per byte of transaction data (sat/vB). A higher fee rate means faster confirmation in the next block.
+          </div>
+        </div>
+
+        <div class="gloss-card">
+          <div class="gloss-icon">📦</div>
+          <div class="gloss-term">PSBT</div>
+          <div class="gloss-def">
+            Partially Signed Bitcoin Transaction — a safe format to package an unsigned transaction with metadata so a hardware wallet can verify and sign it.
+          </div>
+        </div>
+
+        <div class="gloss-card">
+          <div class="gloss-icon">🔁</div>
+          <div class="gloss-term">Replace-By-Fee</div>
+          <div class="gloss-def">
+            A mechanism (RBF) that lets you replace an unconfirmed transaction with a higher-fee version to speed it up if the mempool is congested.
+          </div>
+        </div>
+
+        <div class="gloss-card">
+          <div class="gloss-icon">⏳</div>
+          <div class="gloss-term">Timelock</div>
+          <div class="gloss-def">
+            A rule that prevents a transaction from being mined until a certain block height or Unix timestamp is reached. Used for time-sensitive contracts.
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div><!-- /glossary -->
+
+</main><!-- /main -->
+
+<script src="/static/app.js"></script>
+
+</body>
+</html>
